@@ -20,8 +20,8 @@ from azure.ai.projects.models import (
     RealtimeServerEventResponseAudioTranscriptDone,
     RealtimeServerEventSessionCreated,
 )
-from azure.identity import AzureCliCredential
-
+#from azure.identity import AzureCliCredential
+from azure.identity import DefaultAzureCredential
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 REPO_ROOT = SCRIPT_DIR.parents[3]
@@ -96,7 +96,7 @@ def main() -> None:
     print(f"Agente  : {args.agent}")
 
     with AIProjectClient(endpoint=endpoint, 
-                         credential=AzureCliCredential()) as project:
+                         credential=DefaultAzureCredential()) as project:
         agent = project.agents.get(agent_name=args.agent)
         definition = agent.versions.latest.definition
 
