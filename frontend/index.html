@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="en">
+<html lang="es">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>sandbox voice agent</title>
+<title>Sandbox Voice Agent</title>
 <style>
   :root { --peach:#FFB89E; --lav:#A78BC9; --ink:#e8e0d4; }
   * { box-sizing: border-box; }
@@ -32,33 +32,31 @@
   .status { font-style: italic; font-size: 14px; color: rgba(232,224,212,0.6); min-height: 20px; }
   .info { width: 100%; padding: 18px 28px 28px;
     background: linear-gradient(to top, rgba(15,11,10,0.9), transparent); text-align: center; }
-  .now { font-size: 12px; letter-spacing: 0.06em; color: rgba(232,224,212,0.55); min-height: 16px; }
-  .transcript { max-width: 520px; margin: 10px auto 0; max-height: 96px; overflow-y: auto;
+  .transcript { max-width: 520px; margin: 10px auto 0; max-height: 120px; overflow-y: auto;
     font-size: 12px; line-height: 1.7; color: rgba(232,224,212,0.5); text-align: left; }
   .line.mira { color: var(--peach); }
+  .line.you { color: var(--lav); }
   button { margin-top: 14px; background: transparent; color: var(--ink); border: 1px solid rgba(232,224,212,0.35);
-    border-radius: 999px; padding: 10px 22px; font-size: 11px; letter-spacing: 0.2em; text-transform: uppercase; cursor: pointer; }
-  button:hover { border-color: var(--peach); }
-  button:disabled { opacity: 0.7; }
+    border-radius: 999px; padding: 10px 22px; font-size: 11px; letter-spacing: 0.2em; text-transform: uppercase; cursor: pointer; transition: all .2s; }
+  button:hover { border-color: var(--peach); color: var(--peach); }
+  button:disabled { opacity: 0.4; cursor: not-allowed; }
   .hint { font-size: 10px; letter-spacing: 0.18em; text-transform: uppercase; color: rgba(232,224,212,0.22); margin-top: 12px; }
 </style>
 </head>
 <body>
-  <div class="chrome"><span>riverside</span><span>with voice agent</span><span>sandbox</span></div>
+  <div class="chrome"><span>foundry</span><span>speech-to-speech</span><span>sandbox</span></div>
 
   <div class="stage">
     <div id="orb" class="orb idle"></div>
-    <div id="status" class="status">tap the mic, then talk to mira</div>
+    <div id="status" class="status">toca el botón para hablar con el agente</div>
   </div>
 
   <div class="info">
-    <div id="nowplaying" class="now"></div>
     <div id="transcript" class="transcript"></div>
-    <button id="talk">🎙 talk</button>
-    <div class="hint">headphones on — or she hears her own radio</div>
+    <button id="talk">🎙 conectar</button>
+    <div class="hint">usa audífonos para evitar eco acústico</div>
   </div>
 
-  <audio id="music" loop></audio>
-  <script src="/main.js"></script>
+  <script src="/static/main.js"></script>
 </body>
 </html>
