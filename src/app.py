@@ -1,7 +1,10 @@
 from fastapi import FastAPI
-from fastapi.responses import JSONResponse
+from pathlib import Path
+from fastapi.responses import FileResponse, JSONResponse
 import logging
 import os
+
+from fastapi.staticfiles import StaticFiles
 from src.adapter.rest.server_router import router as financial_fleet_agent_router
 from src.adapter.ws.router import router as voice_router
 
@@ -17,7 +20,19 @@ def create_app() -> FastAPI:
 
     app.include_router(financial_fleet_agent_router)
     app.include_router(voice_router)
+    BASE_DIR = Path(__file__).resolve().parent.parent
+    FRONTEND_DIR = BASE_DIR / "frontend"
 
+    # 1. Mount static files (main.js, pcm-processor.js, etc.)
+    # This allows the browser to download /static/main.js
+    app.mount("/static", StaticFiles(directory=FRONTEND_DIR), name="static")
+
+    # 2. Serve index.html in the root "/"
+    @app.get("/")
+    async def serve_index():
+        index_file = FRONTEND_DIR / "index.html"
+        return FileResponse(index_file)
+    
     @app.exception_handler(Exception)
     async def global_exception_handler(request, exc):
         return JSONResponse(
