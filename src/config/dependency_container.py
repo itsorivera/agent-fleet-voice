@@ -4,12 +4,14 @@ import os
 from azure.ai.projects.aio import AIProjectClient
 from azure.identity.aio import DefaultAzureCredential
 from src.core.ports.llm_provider_port import LLMProviderPort
-from adapter.providers.llm.aws_bedrock_provder_adapter import AWSBedrockProviderAdapter
+from src.adapter.providers.llm.aws_bedrock_provder_adapter import AWSBedrockProviderAdapter
 from src.core.ports.stm_port import STMProviderPort
 from src.adapter.memory.postgres_stm_adapter import PostgresSTMAdapter
 from src.core.ports.agent_port import AgentPort
 from src.adapter.agent.langchain_agent_adapter import LangChainAgentAdapter
-from core.ports.live_voice_provider_port import AbstractVoiceClient, VoiceClientFactory
+from src.core.ports.voice_client_port import VoiceClientFactory
+from src.core.ports.live_voice_provider_port import VoiceAgentProviderPort
+from src.adapter.agent.foundry_voice_agent_adapter import FoundryVoiceProviderAdapter
 from src.adapter.providers.live_voice.foundry_voice_live_adapter import FoundryVoiceLiveAdapter
 from src.core.tools.local_tools import FINANCIAL_ANALYST_TOOLS
 
@@ -19,6 +21,7 @@ class DependenciesContainer:
         self.stm: Optional[STMProviderPort] = None
         self.agent_1: Optional[AgentPort] = None
         self._foundry_project_client: Optional[AIProjectClient] = None
+        self.voice_provider: Optional[VoiceAgentProviderPort] = None
 
     def get_llm_provider(self) -> LLMProviderPort:
         if self.llm_provider is None:
@@ -61,6 +64,17 @@ class DependenciesContainer:
             )
         return self._foundry_project_client
 
+    def get_voice_provider(self) -> VoiceAgentProviderPort:
+        """Fábrica de sesiones de voz para el endpoint /ws/voice/{agent_id}."""
+        if self.voice_provider is None:
+            endpoint = os.getenv("FOUNDRY_PROJECT_ENDPOINT") or os.getenv("PROJECT_ENDPOINT")
+            if not endpoint:
+                raise ValueError(
+                    "Variable de entorno FOUNDRY_PROJECT_ENDPOINT/PROJECT_ENDPOINT no configurada."
+                )
+            self.voice_provider = FoundryVoiceProviderAdapter(endpoint=endpoint)
+        return self.voice_provider
+
     def get_live_voice_factory(self) -> VoiceClientFactory:
         """
         Retorna un Callable (Factory) para crear una sesión de voz fresca por cada WebSocket.
@@ -86,3 +100,7 @@ async def get_agent_1() -> AgentPort:
 
 def get_voice_client_factory() -> VoiceClientFactory:
     return get_dependencies_container().get_live_voice_factory()
+
+
+def get_voice_provider() -> VoiceAgentProviderPort:
+    return get_dependencies_container().get_voice_provider()
