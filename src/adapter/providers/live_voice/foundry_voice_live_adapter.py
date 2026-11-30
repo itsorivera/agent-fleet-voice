@@ -11,7 +11,7 @@ from collections.abc import AsyncGenerator, Mapping
 from typing import TYPE_CHECKING, Any
 
 from azure.ai.projects.models import RealtimeServerEventType
-from core.ports.live_voice_provider_port import AbstractVoiceClient, VoiceEvent
+from src.core.ports.voice_client_port import AbstractVoiceClient, VoiceEvent
 
 if TYPE_CHECKING:
     from azure.ai.projects.aio import AIProjectClient
