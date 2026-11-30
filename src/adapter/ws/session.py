@@ -2,7 +2,7 @@ import asyncio
 import logging
 from fastapi import WebSocket, WebSocketDisconnect
 from src.adapter.ws import protocol
-from core.ports.live_voice_provider_port import AbstractVoiceClient
+from src.core.ports.voice_client_port import AbstractVoiceClient
 
 logger = logging.getLogger(__name__)
 
