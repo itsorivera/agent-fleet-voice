@@ -1,37 +1,37 @@
+from __future__ import annotations
 from abc import ABC, abstractmethod
-from collections.abc import AsyncGenerator, Callable
 from dataclasses import dataclass
-from typing import Any
-
+from typing import AsyncIterator, Literal, Optional
 
 @dataclass(frozen=True)
 class VoiceEvent:
-    type: str  # "audio" | "transcript" | "interrupted" | "error"
-    data: bytes | None = None
-    text: str | None = None
-    metadata: dict[str, Any] | None = None
+    type: Literal["audio_delta", "transcript", "speech_started", "session_created", "error"]
+    audio_data: Optional[bytes] = None
+    text: Optional[str] = None
+    session_id: Optional[str] = None
+    error_message: Optional[str] = None
 
-
-class AbstractVoiceClient(ABC):
+class VoiceAgentSessionPort(ABC):
+    """Representa una sesión activa bidireccional con el proveedor de voz."""
+    
     @abstractmethod
-    async def connect(self) -> None:
-        """Establece conexión con el proveedor (handshake, WS, auth)."""
+    async def send_audio(self, pcm_chunk: bytes) -> None:
+        """Envía un chunk de audio del usuario al agente."""
         pass
 
     @abstractmethod
-    async def send_audio(self, audio_chunk: bytes) -> None:
-        """Envía audio PCM crudo del usuario hacia el proveedor."""
+    async def receive_events(self) -> AsyncIterator[VoiceEvent]:
+        """Escucha y entrega eventos normalizados generados por el agente."""
         pass
-
-    @abstractmethod
-    async def listen(self) -> AsyncGenerator[VoiceEvent, None]:
-        """Produce eventos de voz normalizados desde el proveedor."""
-        yield  # type: ignore
 
     @abstractmethod
     async def close(self) -> None:
-        """Cierra la sesión con el proveedor liberando sockets y tareas."""
+        """Cierra la sesión y libera recursos subyacentes."""
         pass
 
-
-VoiceClientFactory = Callable[[], AbstractVoiceClient]
+class VoiceAgentProviderPort(ABC):
+    """Fábrica/Puerto para crear sesiones con cualquier proveedor (Foundry, ElevenLabs, etc.)."""
+    
+    @abstractmethod
+    async def create_session(self, agent_id: str) -> VoiceAgentSessionPort:
+        pass
