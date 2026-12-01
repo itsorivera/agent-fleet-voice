@@ -8,6 +8,7 @@ from typing import Any, AsyncIterator, Optional
 
 import websockets
 from websockets.client import WebSocketClientProtocol
+from websockets.protocol import State
 
 from src.core.ports.voice_agent_port import (
     VoiceAgentProviderPort,
@@ -25,9 +26,13 @@ class ElevenLabsVoiceSessionAdapter(VoiceAgentSessionPort):
         self._ws = ws
         self._closed = False
 
+    def _is_open(self) -> bool:
+        """Indica si la conexión WebSocket sigue abierta."""
+        return not self._closed and self._ws.state is State.OPEN
+
     async def send_audio(self, pcm_chunk: bytes) -> None:
         """Codifica el chunk PCM16 a Base64 y lo envía en el formato esperado por ElevenLabs."""
-        if self._closed or self._ws.closed:
+        if not self._is_open():
             return
 
         b64_audio = base64.b64encode(pcm_chunk).decode("utf-8")
@@ -114,7 +119,7 @@ class ElevenLabsVoiceSessionAdapter(VoiceAgentSessionPort):
     async def close(self) -> None:
         """Cierra el WebSocket de forma segura."""
         self._closed = True
-        if not self._ws.closed:
+        if self._ws.state is State.OPEN:
             await self._ws.close()
 
 
@@ -135,5 +140,5 @@ class ElevenLabsVoiceProviderAdapter(VoiceAgentProviderPort):
         headers = {"xi-api-key": self._api_key}
 
         # Conexión asíncrona directa mediante el protocolo WebSocket de ElevenLabs
-        ws = await websockets.connect(url, extra_headers=headers)
+        ws = await websockets.connect(url, additional_headers=headers)
         return ElevenLabsVoiceSessionAdapter(ws=ws)
