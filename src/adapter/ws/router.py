@@ -10,7 +10,7 @@ from fastapi import APIRouter, Depends, WebSocket, WebSocketDisconnect
 
 from src.adapter.ws.session import VoiceSession
 from src.config.dependency_container import get_voice_client_factory, get_voice_provider
-from src.core.ports.live_voice_provider_port import (
+from src.core.ports.voice_agent_port import (
     VoiceAgentProviderPort,
     VoiceAgentSessionPort,
 )
