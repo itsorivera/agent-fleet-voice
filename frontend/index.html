@@ -51,11 +51,17 @@
     <div id="status" class="status">toca el botón para hablar con el agente</div>
   </div>
 
-  <div class="info">
-    <div id="transcript" class="transcript"></div>
-    <button id="talk">🎙 conectar</button>
-    <div class="hint">usa audífonos para evitar eco acústico</div>
+<div class="info">
+  <div style="margin-bottom: 12px;">
+    <select id="providerSelect" style="background: transparent; color: var(--ink); border: 1px solid rgba(232,224,212,0.35); border-radius: 6px; padding: 4px 8px; font-size: 11px; text-transform: uppercase;">
+      <option value="foundry" style="background: #0f0b0a;">Azure Foundry</option>
+      <option value="elevenlabs" style="background: #0f0b0a;">ElevenLabs</option>
+    </select>
   </div>
+  <div id="transcript" class="transcript"></div>
+  <button id="talk">🎙 conectar</button>
+  <div class="hint">usa audífonos para evitar eco acústico</div>
+</div>
 
   <script src="/static/main.js"></script>
 </body>
