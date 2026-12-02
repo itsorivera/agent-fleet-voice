@@ -4,12 +4,13 @@ import binascii
 import contextlib
 import json
 import logging
-from typing import Annotated
+from typing import Annotated, Callable
 
-from fastapi import APIRouter, Depends, WebSocket, WebSocketDisconnect
+from fastapi import APIRouter, Depends, Query, WebSocket, WebSocketDisconnect
 
-from src.adapter.ws.session import VoiceSession
-from src.config.dependency_container import get_voice_client_factory, get_voice_provider
+#from src.adapter.ws.session import VoiceSession
+#from src.config.dependency_container import get_voice_client_factory, get_voice_provider
+from src.config.dependency_container import get_voice_provider_resolver
 from src.core.ports.voice_agent_port import (
     VoiceAgentProviderPort,
     VoiceAgentSessionPort,
@@ -21,73 +22,28 @@ logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/ws", tags=["voice"])
 
 
-@router.websocket("/voice")
-async def voice_socket(
-    websocket: WebSocket,
-    client_factory: Annotated[VoiceClientFactory, Depends(get_voice_client_factory)],
-) -> None:
-    if not _origin_allowed(websocket):
-        await websocket.close(code=1008)
-        return
-
-    await websocket.accept()
-    try:
-        await VoiceSession(websocket, client_factory()).run()
-    except WebSocketDisconnect:
-        pass
-    except Exception:
-        logger.exception("Voice session failed")
-        await websocket.close(code=1011)
-
-
 @router.websocket("/voice/{agent_id}")
 async def voice_websocket_endpoint(
     websocket: WebSocket,
     agent_id: str,
-    provider: Annotated[VoiceAgentProviderPort, Depends(get_voice_provider)],
+    provider_name: Annotated[str, Query(alias="provider")] = "foundry",
+    get_provider: Callable[[str], VoiceAgentProviderPort] = Depends(get_voice_provider_resolver),
 ) -> None:
     await websocket.accept()
 
-    # 1. Creamos la sesión usando el puerto inyectado
+    # 1. Resolver el adaptador según la elección del cliente
     try:
+        provider: VoiceAgentProviderPort = get_provider(provider_name)
         session: VoiceAgentSessionPort = await provider.create_session(agent_id=agent_id)
-    except Exception:
-        logger.exception("No se pudo crear la sesión de voz para el agente %r", agent_id)
-        await websocket.close(code=1011, reason="voice session failed")
+    except Exception as exc:
+        await websocket.close(code=1011, reason=f"Fallo al inicializar: {str(exc)}")
         return
 
-    await websocket.send_json({"type": "ready", "agent_id": agent_id})
-
-    async def handle_text(text: str) -> None:
-        """Protocolo de control por texto (útil para Postman/cURL).
-
-        - {"type": "ping"}                          -> {"type": "pong"}
-        - {"type": "audio", "data": "<base64>"}     -> envía PCM16 al agente
-        """
-        try:
-            payload = json.loads(text)
-        except json.JSONDecodeError:
-            logger.warning("Mensaje de texto ignorado (no es JSON): %r", text[:120])
-            return
-        if not isinstance(payload, dict):
-            return
-
-        match payload.get("type"):
-            case "ping":
-                await websocket.send_json({"type": "pong"})
-            case "audio":
-                data = payload.get("data") or payload.get("audio_base64") or ""
-                try:
-                    pcm = base64.b64decode(data, validate=True)
-                except (binascii.Error, ValueError):
-                    await websocket.send_json(
-                        {"type": "error", "message": "audio base64 inválido"}
-                    )
-                    return
-                if pcm:
-                    await session.send_audio(pcm)
-            case _:
-                logger.debug("Tipo de mensaje de texto no soportado: %r", payload.get("type"))
+    await websocket.send_json({
+        "type": "ready",
+        "agent_id": agent_id,
+        "provider": provider_name
+    })
 
     # Corrutina A: Cliente Web -> Agente
     async def client_to_agent() -> None:
@@ -98,8 +54,6 @@ async def voice_websocket_endpoint(
                     break
                 if audio := message.get("bytes"):
                     await session.send_audio(audio)
-                elif (text := message.get("text")) is not None:
-                    await handle_text(text)
         except WebSocketDisconnect:
             pass
 
