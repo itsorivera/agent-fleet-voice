@@ -1,10 +1,12 @@
-// AudioWorklet: resample the mic from the context rate down to 16 kHz mono PCM,
-// and emit an RMS level for client-side barge-in. Runs off the main thread.
+// AudioWorklet: resample the mic from the context rate down to the provider's
+// rate (mono PCM16), and emit an RMS level for client-side barge-in. Runs off
+// the main thread.
 class PCMProcessor extends AudioWorkletProcessor {
-  constructor() {
+  constructor(options) {
     super();
-    // Foundry Voice requiere 24 kHz mono PCM16
-    this.targetRate = 24000;
+    // El proveedor define la tasa: Foundry 24 kHz, ElevenLabs 16 kHz
+    const target = options?.processorOptions?.targetRate;
+    this.targetRate = Number.isFinite(target) && target > 0 ? target : 24000;
     this.ratio = sampleRate / this.targetRate;
     this._frac = 0;
   }
