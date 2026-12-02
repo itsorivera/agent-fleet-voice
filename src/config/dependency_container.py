@@ -3,6 +3,7 @@ from typing import Optional
 import os
 from azure.ai.projects.aio import AIProjectClient
 from azure.identity.aio import DefaultAzureCredential
+from src.adapter.agent.eleven_labs_voice_agent_adapter import ElevenLabsVoiceProviderAdapter
 from src.core.ports.llm_provider_port import LLMProviderPort
 from src.adapter.providers.llm.aws_bedrock_provder_adapter import AWSBedrockProviderAdapter
 from src.core.ports.stm_port import STMProviderPort
@@ -21,7 +22,7 @@ class DependenciesContainer:
         self.stm: Optional[STMProviderPort] = None
         self.agent_1: Optional[AgentPort] = None
         self._foundry_project_client: Optional[AIProjectClient] = None
-        self.voice_provider: Optional[VoiceAgentProviderPort] = None
+        self._voice_providers: dict[str, VoiceAgentProviderPort] = {}
 
     def get_llm_provider(self) -> LLMProviderPort:
         if self.llm_provider is None:
@@ -51,43 +52,27 @@ class DependenciesContainer:
             await self.agent_1.create_agent()
         return self.agent_1
 
-    def _get_foundry_project_client(self) -> AIProjectClient:
-        """Singleton del cliente SDK de Azure Foundry."""
-        if self._foundry_project_client is None:
-            endpoint = os.getenv("FOUNDRY_PROJECT_ENDPOINT") or os.getenv("PROJECT_ENDPOINT")
-            if not endpoint:
-                raise ValueError("Variable de entorno FOUNDRY_PROJECT_ENDPOINT no configurada.")
-            
-            self._foundry_project_client = AIProjectClient(
-                endpoint=endpoint,
-                credential=DefaultAzureCredential(),
-            )
-        return self._foundry_project_client
+    def get_voice_provider(self, provider_type: str = "foundry") -> VoiceAgentProviderPort:
+        """Resuelve el adaptador correspondiente: 'foundry' o 'elevenlabs'."""
+        provider_key = provider_type.lower()
 
-    def get_voice_provider(self) -> VoiceAgentProviderPort:
-        """Fábrica de sesiones de voz para el endpoint /ws/voice/{agent_id}."""
-        if self.voice_provider is None:
-            endpoint = os.getenv("FOUNDRY_PROJECT_ENDPOINT") or os.getenv("PROJECT_ENDPOINT")
-            if not endpoint:
-                raise ValueError(
-                    "Variable de entorno FOUNDRY_PROJECT_ENDPOINT/PROJECT_ENDPOINT no configurada."
-                )
-            self.voice_provider = FoundryVoiceProviderAdapter(endpoint=endpoint)
-        return self.voice_provider
+        if provider_key not in self._voice_providers:
+            if provider_key == "foundry":
+                endpoint = os.getenv("FOUNDRY_PROJECT_ENDPOINT") or os.getenv("PROJECT_ENDPOINT")
+                if not endpoint:
+                    raise ValueError("Falta FOUNDRY_PROJECT_ENDPOINT en las variables de entorno.")
+                self._voice_providers["foundry"] = FoundryVoiceProviderAdapter(endpoint=endpoint)
 
-    def get_live_voice_factory(self) -> VoiceClientFactory:
-        """
-        Retorna un Callable (Factory) para crear una sesión de voz fresca por cada WebSocket.
-        Inyecta el AIProjectClient singleton compartido.
-        """
-        project_client = self._get_foundry_project_client()
-        agent_name = os.getenv("AZURE_VOICELIVE_AGENT_ID", "default-voice-agent")
+            elif provider_key == "elevenlabs":
+                api_key = os.getenv("ELEVENLABS_API_KEY")
+                if not api_key:
+                    raise ValueError("Falta ELEVENLABS_API_KEY en las variables de entorno.")
+                self._voice_providers["elevenlabs"] = ElevenLabsVoiceProviderAdapter(api_key=api_key)
 
-        # Retornamos una función lambda que instancia un nuevo adaptador efímero
-        return lambda: FoundryVoiceLiveAdapter(
-            project_client=project_client,
-            agent_name=agent_name
-        )
+            else:
+                raise ValueError(f"Proveedor de voz no soportado: '{provider_type}'")
+
+        return self._voice_providers[provider_key]
     
 
 @lru_cache()
@@ -98,9 +83,11 @@ async def get_agent_1() -> AgentPort:
     dependecies = get_dependencies_container()
     return await dependecies.get_agent_1()
 
+"""
 def get_voice_client_factory() -> VoiceClientFactory:
     return get_dependencies_container().get_live_voice_factory()
+"""
 
-
-def get_voice_provider() -> VoiceAgentProviderPort:
-    return get_dependencies_container().get_voice_provider()
+def get_voice_provider_resolver():
+    """Retorna la función resolver para inyectarla en los endpoints."""
+    return get_dependencies_container().get_voice_provider
