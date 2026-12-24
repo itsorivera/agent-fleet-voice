@@ -14,7 +14,7 @@ from src.core.ports.voice_client_port import VoiceClientFactory
 from src.core.ports.voice_agent_port import VoiceAgentProviderPort
 from src.adapter.agent.foundry_voice_agent_adapter import FoundryVoiceProviderAdapter
 from src.adapter.providers.live_voice.foundry_voice_live_adapter import FoundryVoiceLiveAdapter
-from src.core.tools.local_tools import FINANCIAL_ANALYST_TOOLS
+from adapter.tools.financial_tools import FINANCIAL_ANALYST_TOOLS
 
 class DependenciesContainer:
     def __init__(self):
