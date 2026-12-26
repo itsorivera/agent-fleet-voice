@@ -1,0 +1,6 @@
+python-dotenv
+aiohttp
+pyaudio
+azure-identity
+azure-ai-voicelive==1.2.0b4
+azure-ai-projects[voice]>=2.11.0
