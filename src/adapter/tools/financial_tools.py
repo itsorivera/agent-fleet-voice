@@ -1,10 +1,5 @@
 from langchain.tools import tool
 
-"""
-Tool 1 (mockear): search_financial_data(metric, period) - Retorna datos financieros simulados. Delay de 2 segundos
-Tool 2 (mockear): calculate_ratio(numerator, denominator) - Retorna resultado numérico
-"""
-
 @tool("search_financial_data")
 def search_financial_data(metric: str, period: str) -> dict:
     """
