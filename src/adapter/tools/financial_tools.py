@@ -49,11 +49,7 @@ def calculate_ratio(numerator: float, denominator: float) -> float:
     return ratio
 
 @tool("calculate_loan_interest")
-def calculate_loan_interest(
-    principal: float,
-    rate: float,
-    months: int
-    ) -> str:
+def calculate_loan_interest(principal: float, rate: float, months: int) -> str:
     try:
         interest = InterestCalculator.calculate_simple_interest(principal, rate, months)
         return f"The calculated simple interest is: {interest}"
