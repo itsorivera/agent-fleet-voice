@@ -1,4 +1,6 @@
+import traceback
 from langchain.tools import tool
+from src.core.domain.interest_calculator import InterestCalculator
 
 @tool("search_financial_data")
 def search_financial_data(metric: str, period: str) -> dict:
@@ -46,8 +48,20 @@ def calculate_ratio(numerator: float, denominator: float) -> float:
     ratio = numerator / denominator
     return ratio
 
+@tool("calculate_loan_interest")
+def calculate_loan_interest(
+    principal: float,
+    rate: float,
+    months: int
+    ) -> str:
+    try:
+        interest = InterestCalculator.calculate_simple_interest(principal, rate, months)
+        return f"The calculated simple interest is: {interest}"
+    except ValueError as e:
+        return f"Error: {traceback.format_exc()}"
 
 FINANCIAL_ANALYST_TOOLS = [
     search_financial_data,
-    calculate_ratio
+    calculate_ratio,
+    calculate_loan_interest
 ]
