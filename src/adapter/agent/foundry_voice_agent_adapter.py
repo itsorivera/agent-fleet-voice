@@ -13,14 +13,14 @@ from azure.ai.projects.models import (
     RealtimeServerEventSessionCreated,
 )
 
-from src.core.ports.voice_agent_port import (
-    VoiceAgentSessionPort,
+from core.ports.realtime_voice_provider_port import (
+    RealtimeVoiceSessionPort,
     VoiceAgentProviderPort,
     VoiceEvent,
 )
 
 
-class FoundryVoiceSessionAdapter(VoiceAgentSessionPort):
+class FoundryVoiceSessionAdapter(RealtimeVoiceSessionPort):
     """Adapta la conexión realtime síncrona del SDK a la interfaz asíncrona del puerto."""
 
     def __init__(self, manager: Any, conn: Any, project_client: AIProjectClient) -> None:
@@ -84,7 +84,7 @@ class FoundryVoiceProviderAdapter(VoiceAgentProviderPort):
     def __init__(self, endpoint: str):
         self._endpoint = endpoint
 
-    async def create_session(self, agent_id: str) -> VoiceAgentSessionPort:
+    async def create_session(self, agent_id: str) -> RealtimeVoiceSessionPort:
         def _connect() -> tuple[Any, Any, AIProjectClient]:
             client = AIProjectClient(
                 endpoint=self._endpoint,

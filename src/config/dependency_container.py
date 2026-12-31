@@ -10,7 +10,7 @@ from src.core.ports.stm_port import STMProviderPort
 from src.adapter.memory.postgres_stm_adapter import PostgresSTMAdapter
 from src.core.ports.agent_port import AgentPort
 from src.adapter.agent.langchain_agent_adapter import LangChainAgentAdapter
-from src.core.ports.voice_agent_port import VoiceAgentProviderPort
+from core.ports.realtime_voice_provider_port import VoiceAgentProviderPort
 from src.adapter.agent.foundry_voice_agent_adapter import FoundryVoiceProviderAdapter
 from src.adapter.tools.financial_tools import FINANCIAL_ANALYST_TOOLS
 

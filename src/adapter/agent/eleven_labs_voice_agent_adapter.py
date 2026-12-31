@@ -10,16 +10,16 @@ import websockets
 from websockets.client import WebSocketClientProtocol
 from websockets.protocol import State
 
-from src.core.ports.voice_agent_port import (
+from core.ports.realtime_voice_provider_port import (
     VoiceAgentProviderPort,
-    VoiceAgentSessionPort,
+    RealtimeVoiceSessionPort,
     VoiceEvent,
 )
 
 logger = logging.getLogger(__name__)
 
 
-class ElevenLabsVoiceSessionAdapter(VoiceAgentSessionPort):
+class ElevenLabsVoiceSessionAdapter(RealtimeVoiceSessionPort):
     """Adaptador de sesión sobre el WebSocket de ElevenLabs Conversational AI."""
 
     def __init__(self, ws: WebSocketClientProtocol):
@@ -135,7 +135,7 @@ class ElevenLabsVoiceProviderAdapter(VoiceAgentProviderPort):
         self,
         agent_id: str,
         session_params: Optional[dict[str, Any]] = None,
-    ) -> VoiceAgentSessionPort:
+    ) -> RealtimeVoiceSessionPort:
         url = f"{self.BASE_WS_URL}?agent_id={agent_id}"
         headers = {"xi-api-key": self._api_key}
 
