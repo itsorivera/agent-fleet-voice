@@ -15,7 +15,7 @@ from azure.ai.projects.models import (
 
 from src.core.ports.realtime_voice_provider_port import (
     RealtimeVoiceSessionPort,
-    VoiceAgentProviderPort,
+    RealtimeVoiceProviderPort,
     VoiceEvent,
 )
 
@@ -80,7 +80,7 @@ class FoundryVoiceSessionAdapter(RealtimeVoiceSessionPort):
         await asyncio.to_thread(_shutdown)
 
 
-class FoundryVoiceProviderAdapter(VoiceAgentProviderPort):
+class FoundryVoiceProviderAdapter(RealtimeVoiceProviderPort):
     def __init__(self, endpoint: str):
         self._endpoint = endpoint
 

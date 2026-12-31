@@ -11,8 +11,8 @@ from fastapi import APIRouter, Depends, Query, WebSocket, WebSocketDisconnect
 #from src.adapter.ws.session import VoiceSession
 #from src.config.dependency_container import get_voice_client_factory, get_voice_provider
 from src.config.dependency_container import get_voice_provider_resolver
-from src.core.ports.voice_agent_port import (
-    VoiceAgentProviderPort,
+from src.core.ports.realtime_voice_provider_port import (
+    RealtimeVoiceProviderPort,
     RealtimeVoiceSessionPort,
 )
 #from src.core.ports.voice_client_port import VoiceClientFactory
@@ -27,13 +27,13 @@ async def voice_websocket_endpoint(
     websocket: WebSocket,
     agent_id: str,
     provider_name: Annotated[str, Query(alias="provider")] = "foundry",
-    get_provider: Callable[[str], VoiceAgentProviderPort] = Depends(get_voice_provider_resolver),
+    get_provider: Callable[[str], RealtimeVoiceProviderPort] = Depends(get_voice_provider_resolver),
 ) -> None:
     await websocket.accept()
 
     # 1. Resolver el adaptador según la elección del cliente
     try:
-        provider: VoiceAgentProviderPort = get_provider(provider_name)
+        provider: RealtimeVoiceProviderPort = get_provider(provider_name)
         session: RealtimeVoiceSessionPort = await provider.create_session(agent_id=agent_id)
     except Exception as exc:
         await websocket.close(code=1011, reason=f"Fallo al inicializar: {str(exc)}")

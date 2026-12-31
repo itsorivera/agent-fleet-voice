@@ -44,7 +44,7 @@ class RealtimeVoiceSessionPort(ABC):
         pass
 
 
-class VoiceAgentProviderPort(ABC):
+class RealtimeVoiceProviderPort(ABC):
     """Fábrica para inicializar sesiones con cualquier proveedor de voz (Foundry, ElevenLabs, etc.)."""
 
     @abstractmethod

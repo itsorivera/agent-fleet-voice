@@ -11,7 +11,7 @@ from websockets.client import WebSocketClientProtocol
 from websockets.protocol import State
 
 from src.core.ports.realtime_voice_provider_port import (
-    VoiceAgentProviderPort,
+    RealtimeVoiceProviderPort,
     RealtimeVoiceSessionPort,
     VoiceEvent,
 )
@@ -123,7 +123,7 @@ class ElevenLabsVoiceSessionAdapter(RealtimeVoiceSessionPort):
             await self._ws.close()
 
 
-class ElevenLabsVoiceProviderAdapter(VoiceAgentProviderPort):
+class ElevenLabsVoiceProviderAdapter(RealtimeVoiceProviderPort):
     """Fábrica para instanciar sesiones WebSocket con ElevenLabs."""
 
     BASE_WS_URL = "wss://api.elevenlabs.io/v1/convai/conversation"

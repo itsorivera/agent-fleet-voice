@@ -10,7 +10,7 @@ from src.core.ports.stm_port import STMProviderPort
 from src.adapter.memory.postgres_stm_adapter import PostgresSTMAdapter
 from src.core.ports.agent_port import AgentPort
 from src.adapter.agent.langchain_agent_adapter import LangChainAgentAdapter
-from src.core.ports.realtime_voice_provider_port import VoiceAgentProviderPort
+from src.core.ports.realtime_voice_provider_port import RealtimeVoiceProviderPort
 from src.adapter.agent.foundry_voice_agent_adapter import FoundryVoiceProviderAdapter
 from src.adapter.tools.financial_tools import FINANCIAL_ANALYST_TOOLS
 
@@ -20,7 +20,7 @@ class DependenciesContainer:
         self.stm: Optional[STMProviderPort] = None
         self.agent_1: Optional[AgentPort] = None
         self._foundry_project_client: Optional[AIProjectClient] = None
-        self._voice_providers: dict[str, VoiceAgentProviderPort] = {}
+        self._voice_providers: dict[str, RealtimeVoiceProviderPort] = {}
 
     def get_llm_provider(self) -> LLMProviderPort:
         if self.llm_provider is None:
@@ -50,7 +50,7 @@ class DependenciesContainer:
             await self.agent_1.create_agent()
         return self.agent_1
 
-    def get_voice_provider(self, provider_type: str = "foundry") -> VoiceAgentProviderPort:
+    def get_voice_provider(self, provider_type: str = "foundry") -> RealtimeVoiceProviderPort:
         """Resuelve el adaptador correspondiente: 'foundry' o 'elevenlabs'."""
         provider_key = provider_type.lower()
 
