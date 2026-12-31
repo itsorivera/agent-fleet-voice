@@ -10,7 +10,7 @@ import websockets
 from websockets.client import WebSocketClientProtocol
 from websockets.protocol import State
 
-from core.ports.realtime_voice_provider_port import (
+from src.core.ports.realtime_voice_provider_port import (
     VoiceAgentProviderPort,
     RealtimeVoiceSessionPort,
     VoiceEvent,

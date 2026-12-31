@@ -13,7 +13,7 @@ from azure.ai.projects.models import (
     RealtimeServerEventSessionCreated,
 )
 
-from core.ports.realtime_voice_provider_port import (
+from src.core.ports.realtime_voice_provider_port import (
     RealtimeVoiceSessionPort,
     VoiceAgentProviderPort,
     VoiceEvent,
