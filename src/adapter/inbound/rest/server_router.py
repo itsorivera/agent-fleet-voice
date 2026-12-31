@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException
 from typing import Annotated
-from adapter.in.rest.schemas import QueryRequest
+from src.adapter.inbound.rest.schemas import QueryRequest
 from src.core.ports.agent_port import AgentPort
 from src.config.dependency_container import get_agent_1
 

@@ -15,7 +15,7 @@ from src.core.ports.voice_agent_port import (
     VoiceAgentProviderPort,
     VoiceAgentSessionPort,
 )
-from src.core.ports.voice_client_port import VoiceClientFactory
+#from src.core.ports.voice_client_port import VoiceClientFactory
 
 logger = logging.getLogger(__name__)
 
