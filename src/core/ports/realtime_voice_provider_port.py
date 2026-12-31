@@ -25,7 +25,7 @@ class VoiceEvent:
     metadata: Optional[dict[str, Any]] = None
 
 
-class VoiceAgentSessionPort(ABC):
+class RealtimeVoiceSessionPort(ABC):
     """Representa una sesión activa bidireccional (stateful) con el agente de voz."""
 
     @abstractmethod
@@ -52,6 +52,6 @@ class VoiceAgentProviderPort(ABC):
         self, 
         agent_id: str, 
         session_params: Optional[dict[str, Any]] = None
-    ) -> VoiceAgentSessionPort:
+    ) -> RealtimeVoiceSessionPort:
         """Crea y conecta una nueva sesión con el agente de voz especificado."""
         pass
