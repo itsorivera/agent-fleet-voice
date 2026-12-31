@@ -50,6 +50,18 @@ def calculate_ratio(numerator: float, denominator: float) -> float:
 
 @tool("calculate_loan_interest")
 def calculate_loan_interest(principal: float, rate: float, months: int) -> str:
+    """
+    Calculates the simple interest for a loan based on the principal, rate, and time period.
+
+    Parameters:
+        principal (float): The principal amount of the loan.
+        rate (float): The annual interest rate (as a percentage).
+        months (int): The time period in months for which the interest is calculated.
+
+    Returns:
+        str: A message containing the calculated simple interest or an error message.
+    """
+def calculate_loan_interest(principal: float, rate: float, months: int) -> str:
     try:
         interest = InterestCalculator.calculate_simple_interest(principal, rate, months)
         return f"The calculated simple interest is: {interest}"
