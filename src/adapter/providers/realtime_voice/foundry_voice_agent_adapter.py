@@ -1,108 +1,164 @@
 from __future__ import annotations
 
-import asyncio
-import functools
-from typing import AsyncIterator, Any
+import base64
+import binascii
+import json
+import logging
+from collections.abc import AsyncIterator, Mapping
+from typing import TYPE_CHECKING, Any, Optional
 
-from azure.ai.projects import AIProjectClient
-from azure.identity import DefaultAzureCredential
-from azure.ai.projects.models import (
-    RealtimeServerEventError,
-    RealtimeServerEventResponseAudioDelta,
-    RealtimeServerEventResponseAudioTranscriptDone,
-    RealtimeServerEventSessionCreated,
-)
-
+from azure.ai.projects.models import RealtimeServerEventType
 from src.core.ports.realtime_voice_provider_port import (
-    RealtimeVoiceSessionPort,
     RealtimeVoiceProviderPort,
+    RealtimeVoiceSessionPort,
     VoiceEvent,
 )
 
+if TYPE_CHECKING:
+    from azure.ai.projects.aio import AIProjectClient
+    from azure.ai.projects.aio.operations import (
+        AsyncRealtimeConnection,
+        AsyncRealtimeConnectionManager,
+    )
+
+logger = logging.getLogger(__name__)
+
+_AUDIO_DELTA = RealtimeServerEventType.RESPONSE_OUTPUT_AUDIO_DELTA.value
+_ASSISTANT_TRANSCRIPT_DONE = RealtimeServerEventType.RESPONSE_OUTPUT_AUDIO_TRANSCRIPT_DONE.value
+_USER_TRANSCRIPT_DONE = RealtimeServerEventType.CONVERSATION_ITEM_INPUT_AUDIO_TRANSCRIPTION_COMPLETED.value
+_SPEECH_STARTED = RealtimeServerEventType.INPUT_AUDIO_BUFFER_SPEECH_STARTED.value
+_TOOL_CALL_DONE = RealtimeServerEventType.RESPONSE_FUNCTION_CALL_ARGUMENTS_DONE.value
+_SESSION_CREATED = RealtimeServerEventType.SESSION_CREATED.value
+_ERROR = RealtimeServerEventType.ERROR.value
+
 
 class FoundryVoiceSessionAdapter(RealtimeVoiceSessionPort):
-    """Adapta la conexión realtime síncrona del SDK a la interfaz asíncrona del puerto."""
+    SAMPLE_WIDTH_BYTES = 2
 
-    def __init__(self, manager: Any, conn: Any, project_client: AIProjectClient) -> None:
+    def __init__(
+        self,
+        manager: AsyncRealtimeConnectionManager,
+        connection: AsyncRealtimeConnection,
+    ) -> None:
         self._manager = manager
-        self._conn = conn
-        self._client = project_client
+        self._conn = connection
         self._closed = False
+        self._pending_audio_buffer = bytearray()
 
     async def send_audio(self, pcm_chunk: bytes) -> None:
-        if self._closed or not pcm_chunk:
+        if not pcm_chunk or self._closed:
             return
-        # La conexión del SDK es síncrona: se delega a un hilo.
-        await asyncio.to_thread(self._conn.input_audio_buffer.append, audio=pcm_chunk)
+
+        if self._pending_audio_buffer:
+            pcm_chunk = bytes(self._pending_audio_buffer) + pcm_chunk
+            self._pending_audio_buffer.clear()
+
+        remainder = len(pcm_chunk) % self.SAMPLE_WIDTH_BYTES
+        if remainder:
+            self._pending_audio_buffer.extend(pcm_chunk[-remainder:])
+            pcm_chunk = pcm_chunk[:-remainder]
+
+        if pcm_chunk:
+            await self._conn.input_audio_buffer.append(audio=pcm_chunk)
+
+    async def send_tool_result(self, call_id: str, result: Any) -> None:
+        if self._closed:
+            return
+        output = result if isinstance(result, str) else json.dumps(result, ensure_ascii=False)
+        await self._conn.conversation.item.create(
+            item={
+                "type": "function_call_output",
+                "call_id": call_id,
+                "output": output,
+            }
+        )
+        await self._conn.response.create()
 
     async def receive_events(self) -> AsyncIterator[VoiceEvent]:
-        loop = asyncio.get_running_loop()
-        while not self._closed:
-            try:
-                # timeout=1.0 levanta TimeoutError cuando no hay eventos: es normal.
-                # recv() es keyword-only, por eso se usa partial.
-                recv = functools.partial(self._conn.recv, timeout=1.0)
-                event = await loop.run_in_executor(None, recv)
-            except TimeoutError:
-                continue
-            except Exception as ex:
-                if self._closed:
-                    break
-                yield VoiceEvent(type="error", error_message=str(ex))
-                break
-
-            if isinstance(event, RealtimeServerEventSessionCreated):
-                yield VoiceEvent(
-                    type="session_created",
-                    session_id=getattr(event, "conversation_id", None),
-                )
-            elif isinstance(event, RealtimeServerEventResponseAudioDelta):
-                yield VoiceEvent(type="audio_delta", audio_data=event.delta)
-            elif isinstance(event, RealtimeServerEventResponseAudioTranscriptDone):
-                yield VoiceEvent(type="transcript", text=event.transcript)
-            elif getattr(event, "type", None) == "input_audio_buffer.speech_started":
-                yield VoiceEvent(type="speech_started")
-            elif isinstance(event, RealtimeServerEventError):
-                yield VoiceEvent(type="error", error_message=event.error.message)
+        try:
+            async for event in self._conn:
+                normalized = self._normalize_event(event)
+                if normalized is not None:
+                    yield normalized
+        except Exception as exc:
+            if not self._closed:
+                logger.error("Error en streaming de Foundry: %r", exc)
+                yield VoiceEvent(type="error", error_message=str(exc))
 
     async def close(self) -> None:
         if self._closed:
             return
         self._closed = True
+        try:
+            await self._manager.__aexit__(None, None, None)
+        except Exception as exc:
+            logger.warning("Error cerrando conexión Foundry: %r", exc)
 
-        def _shutdown() -> None:
-            # __exit__ del manager cierra el WebSocket del proveedor.
+    def _normalize_event(self, event: Any) -> Optional[VoiceEvent]:
+        raw_type = self._get(event, "type")
+        event_type = str(getattr(raw_type, "value", raw_type) or "")
+
+        if event_type == _SESSION_CREATED:
+            return VoiceEvent(type="session_created", session_id=self._get(event, "conversation_id"))
+
+        if event_type == _AUDIO_DELTA:
+            audio = self._decode_audio(self._get(event, "delta"))
+            return VoiceEvent(type="audio_delta", audio_data=audio) if audio else None
+
+        if event_type == _ASSISTANT_TRANSCRIPT_DONE:
+            return VoiceEvent(type="transcript", role="assistant", text=self._get(event, "transcript"))
+
+        if event_type == _USER_TRANSCRIPT_DONE:
+            return VoiceEvent(type="transcript", role="user", text=self._get(event, "transcript"))
+
+        if event_type == _SPEECH_STARTED:
+            return VoiceEvent(type="speech_started")
+
+        if event_type == _TOOL_CALL_DONE:
+            return VoiceEvent(
+                type="tool_call",
+                tool_call_data={
+                    "call_id": self._get(event, "call_id"),
+                    "name": self._get(event, "name"),
+                    "arguments": self._get(event, "arguments"),
+                },
+            )
+
+        if event_type == _ERROR:
+            err = self._get(event, "error")
+            return VoiceEvent(type="error", error_message=self._get(err, "message", "Error Foundry"))
+
+        return None
+
+    @staticmethod
+    def _get(source: Any, key: str, default: Any = None) -> Any:
+        if source is None:
+            return default
+        return source.get(key, default) if isinstance(source, Mapping) else getattr(source, key, default)
+
+    @staticmethod
+    def _decode_audio(value: Any) -> Optional[bytes]:
+        if isinstance(value, (bytes, bytearray, memoryview)):
+            return bytes(value)
+        if isinstance(value, str):
             try:
-                self._manager.__exit__(None, None, None)
-            finally:
-                self._client.close()
-
-        await asyncio.to_thread(_shutdown)
+                return base64.b64decode(value)
+            except (binascii.Error, ValueError):
+                return None
+        return None
 
 
 class FoundryVoiceProviderAdapter(RealtimeVoiceProviderPort):
-    def __init__(self, endpoint: str):
-        self._endpoint = endpoint
+    """Recibe el AIProjectClient compartido desde el DependenciesContainer."""
 
-    async def create_session(self, agent_id: str) -> RealtimeVoiceSessionPort:
-        def _connect() -> tuple[Any, Any, AIProjectClient]:
-            client = AIProjectClient(
-                endpoint=self._endpoint,
-                credential=DefaultAzureCredential(),
-            )
-            try:
-                agent = client.agents.get(agent_name=agent_id)
-                if getattr(agent.versions.latest.definition, "kind", None) != "voice":
-                    raise ValueError(f"Agent '{agent_id}' no es de tipo 'voice'")
+    def __init__(self, project_client: AIProjectClient) -> None:
+        self._client = project_client
 
-                # connect() devuelve un context manager perezoso: hay que entrar
-                # para abrir realmente el WebSocket con Foundry.
-                manager = client.voice_agents.realtime.connect(agent_name=agent_id)
-                conn = manager.__enter__()
-            except Exception:
-                client.close()
-                raise
-            return manager, conn, client
-
-        manager, conn, client = await asyncio.to_thread(_connect)
-        return FoundryVoiceSessionAdapter(manager=manager, conn=conn, project_client=client)
+    async def create_session(
+        self,
+        agent_id: str,
+        session_params: Optional[dict[str, Any]] = None,
+    ) -> RealtimeVoiceSessionPort:
+        manager = self._client.voice_agents.realtime.connect(agent_name=agent_id)
+        connection = await manager.__aenter__()
+        return FoundryVoiceSessionAdapter(manager=manager, connection=connection)
