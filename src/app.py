@@ -5,8 +5,8 @@ import logging
 import os
 
 from fastapi.staticfiles import StaticFiles
-from adapter.in.rest.server_router import router as financial_fleet_agent_router
-from adapter.in.ws.router import router as voice_router
+from src.adapter.inbound.rest.server_router import router as financial_fleet_agent_router
+from src.adapter.inbound.ws.router import router as voice_router
 
 logging.basicConfig(level=os.getenv("LOG_LEVEL", "INFO"))
 logger = logging.getLogger(__name__)
