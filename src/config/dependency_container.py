@@ -3,7 +3,7 @@ from typing import Optional
 import os
 from azure.ai.projects.aio import AIProjectClient
 from azure.identity.aio import DefaultAzureCredential
-from src.adapter.agent.eleven_labs_voice_agent_adapter import ElevenLabsVoiceProviderAdapter
+from src.adapter.providers.realtime_voice.eleven_labs_voice_agent_adapter import ElevenLabsVoiceProviderAdapter
 from src.core.ports.llm_provider_port import LLMProviderPort
 from src.adapter.providers.llm.aws_bedrock_provder_adapter import AWSBedrockProviderAdapter
 from src.core.ports.stm_port import STMProviderPort
@@ -11,7 +11,7 @@ from src.adapter.memory.postgres_stm_adapter import PostgresSTMAdapter
 from src.core.ports.agent_port import AgentPort
 from src.adapter.agent.langchain_agent_adapter import LangChainAgentAdapter
 from src.core.ports.realtime_voice_provider_port import RealtimeVoiceProviderPort
-from src.adapter.agent.foundry_voice_agent_adapter import FoundryVoiceProviderAdapter
+from src.adapter.providers.realtime_voice.foundry_voice_agent_adapter import FoundryVoiceProviderAdapter
 from src.adapter.tools.financial_tools import FINANCIAL_ANALYST_TOOLS
 
 class DependenciesContainer:
