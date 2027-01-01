@@ -20,6 +20,7 @@ from src.core.ports.llm_provider_port import LLMProviderPort
 from src.core.ports.stm_port import STMProviderPort
 from src.core.ports.agent_port import AgentPort
 from src.core.ports.realtime_voice_provider_port import RealtimeVoiceProviderPort
+from src.adapter.providers.realtime_voice.azure_voice_live_provider_adapter import VoiceLiveProviderAdapter
 
 
 class DependenciesContainer:
@@ -61,6 +62,11 @@ class DependenciesContainer:
             await self.agent_1.create_agent()
         return self.agent_1
 
+    def _get_azure_credential(self) -> DefaultAzureCredential:
+        if self._azure_credential is None:
+            self._azure_credential = DefaultAzureCredential()
+        return self._azure_credential
+
     def _get_foundry_project_client(self) -> AIProjectClient:
         """Instancia una única vez la credencial y el cliente de Azure Foundry."""
         if self._foundry_project_client is None:
@@ -68,10 +74,9 @@ class DependenciesContainer:
             if not endpoint:
                 raise ValueError("Falta FOUNDRY_PROJECT_ENDPOINT en las variables de entorno.")
 
-            self._azure_credential = DefaultAzureCredential()
             self._foundry_project_client = AIProjectClient(
                 endpoint=endpoint,
-                credential=self._azure_credential,
+                credential=self._get_azure_credential(),
             )
         return self._foundry_project_client
 
@@ -92,6 +97,17 @@ class DependenciesContainer:
                     raise ValueError("Falta ELEVENLABS_API_KEY en las variables de entorno.")
                 self._voice_providers["elevenlabs"] = ElevenLabsVoiceProviderAdapter(
                     api_key=api_key
+                )
+            
+            elif provider_key == "azure-voicelive":
+                endpoint = os.getenv("AZURE_VOICELIVE_ENDPOINT")
+                if not endpoint:
+                    raise ValueError("Falta AZURE_VOICELIVE_ENDPOINT en las variables de entorno.")
+                self._voice_providers["azure-voicelive"] = VoiceLiveProviderAdapter(
+                    endpoint=endpoint,
+                    credential=self._get_azure_credential(),
+                    model=os.getenv("AZURE_VOICELIVE_MODEL", "gpt-realtime"),
+                    voice=os.getenv("AZURE_VOICELIVE_VOICE", "en-US-Ava:DragonHDLatestNeural"),
                 )
 
             else:
