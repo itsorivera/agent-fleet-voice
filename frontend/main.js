@@ -6,7 +6,8 @@ const providerSelect = $("providerSelect");
 // Agent ids
 const AGENT_CONFIGS = {
   foundry: { agentId: "voice-agent", pcmRate: 24000 },               // ID Agent Azure Foundry (24 kHz)
-  elevenlabs: { agentId: "agent_0201m8q5vh4ze2m8d4vaesw3fdpz", pcmRate: 16000 } // ID Agent ElevenLabs (16 kHz)
+  elevenlabs: { agentId: "agent_0201m8q5vh4ze2m8d4vaesw3fdpz", pcmRate: 16000 }, // ID Agent ElevenLabs (16 kHz)
+  "azure-voicelive": { agentId: "voice-agent", pcmRate: 24000 } // Azure Voice Live (24 kHz)
 };
 
 let ws, audioCtx, workletNode, micStream;
