@@ -36,7 +36,8 @@ async def voice_websocket_endpoint(
         provider: RealtimeVoiceProviderPort = get_provider(provider_name)
         session: RealtimeVoiceSessionPort = await provider.create_session(agent_id=agent_id)
     except Exception as exc:
-        await websocket.close(code=1011, reason=f"Fallo al inicializar: {str(exc)}")
+        # El frame de cierre WebSocket admite como máximo 123 bytes de reason.
+        await websocket.close(code=1011, reason=f"Fallo al inicializar: {str(exc)}"[:120])
         return
 
     await websocket.send_json({
